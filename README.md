@@ -8,19 +8,7 @@ Keep your Google/Antigravity account strictly inside the official `agy` CLI (for
 
 ## Workflow
 
-```mermaid
-flowchart TD
-  U["User request"] --> P["Antigravity (agy): Plan & write terse contract brief"]
-  P --> D["dispatch.sh (Rex split pane or headless)"]
-  D --> H["External Harness (opencode / claude / codex / custom): Edit code & run local checks"]
-  H --> R["Return DIFF STAT + 15-line SUMMARY TAIL + CODER_SESSION"]
-  R --> V["Antigravity (agy): Review git diff & run final verification"]
-  V --> G{"Checks pass?"}
-  G -- "Yes" --> W["Close runner pane & report verified diff"]
-  G -- "No (up to 3 rounds)" --> F["Write focused fix brief"]
-  F -- "Reuse CODER_SESSION" --> D
-  G -- "No (limit hit / design question)" --> E["Escalate to user"]
-```
+![coder-handoff workflow](assets/workflow.svg)
 
 1. **Plan** — Antigravity investigates read-only, aligns with you, and writes a terse contract brief (no pasted file contents or full issue bodies).
 2. **Dispatch** — `dispatch.sh` opens a visible Rex split pane running your chosen harness (falls back to headless if Rex is unavailable) and returns `CODER_HARNESS`, `CODER_EXIT`, `CODER_BLOCK`, `CODER_SESSION`, `DIFF STAT`, and a 15-line `SUMMARY TAIL` (saving full logs to `/tmp/` only on failure).
