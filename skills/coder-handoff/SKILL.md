@@ -1,11 +1,10 @@
 ---
 name: coder-handoff
 description: >-
-  Delegate code implementation to an external coding harness (OpenCode, Claude
-  Code, Codex, or custom) in a visible Rex pane while Antigravity owns planning,
-  diff review, and final verification. Use whenever implementation starts for
-  any code change, unless the user explicitly asks to code directly in
-  Antigravity.
+  Delegate medium/large code implementation (> 3 files or > ~150 LOC) to an
+  external coding harness (OpenCode, Claude Code, Codex, or custom) in a visible
+  Rex pane via a thin cache-preserving subagent while Antigravity owns planning,
+  diff review, and final verification. Edit small, well-scoped changes directly.
 ---
 
 # Coder Handoff
@@ -14,12 +13,15 @@ Antigravity owns **planning, diff review, and final verification**. The external
 
 Default harness is `opencode`. Pass `--harness <name>` (`opencode`, `claude`, `codex`, or `custom`) when the user requests a specific harness. Config precedence: `--harness` > `CODER_HARNESS` > `~/.config/coder-handoff/config.json` > `opencode`.
 
-If the user explicitly says "code it in agy" or "edit directly", implement directly in Antigravity instead.
+### When to hand off vs. edit directly
+
+- **Edit directly in Antigravity** when the user explicitly asks ("code it in agy", "edit directly") **or** when the change is small (`<= 3` files and `<= ~150` LOC). Small diffs save too few output tokens to offset prompt-cache eviction during multi-minute harness waits.
+- **Hand off** for larger changes (`> 3` files or `> ~150` LOC) or when the user explicitly requests a harness.
 
 ## Steps
 
 1. **Plan in Antigravity**
-   - Investigate read-only and resolve design ambiguities with the user first.
+   - Investigate read-only and resolve design ambiguities with the user first. Delegate broad exploration to a `research` subagent when possible to keep main context lean before dispatch.
    - Write a terse **contract brief** to `<appDataDir>/brain/<conversation-id>/scratch/coder-brief.md` (or `/tmp/coder-brief-<slug>.md`):
      - Goal and acceptance criteria
      - Target file paths and symbols/interfaces to create or modify
@@ -31,6 +33,7 @@ If the user explicitly says "code it in agy" or "edit directly", implement direc
    - Done when every edit decision is unambiguous and written to the brief file.
 
 2. **Dispatch to Harness**
+   - **Thin-subagent execution (default when main context is large):** Rather than waiting on `dispatch.sh` directly from a large main conversation (where 1–4 minute waits can evict an `80k+` prompt cache), spawn a fresh write-enabled subagent (e.g. `self` or a dedicated runner subagent with a `~15k` context) passing only: the brief path, repo root, verify command, and any `--harness` / `--model` flags. The thin subagent executes Steps 2–5 (`dispatch.sh`, diff check, verify command, up to 3 auto-fix rounds, `rex block close`), then returns a terse summary (`git diff --stat`, verify results, open issues) to the main agent. If subagent delegation is unavailable or main context is already small, run Steps 2–5 directly.
    - Invoke [dispatch.sh](./scripts/dispatch.sh) using its resolved absolute path (e.g. `~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh`) from the repo root with `BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`:
      ```sh
      ~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh \
