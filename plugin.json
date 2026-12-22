@@ -1,0 +1,15 @@
+{
+  "name": "opencode-coder",
+  "description": "Delegate code implementation to OpenCode in a visible Rex pane while Antigravity owns planning, diff review, and final verification.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Efren Ospino",
+    "url": "https://github.com/efrenospino"
+  },
+  "homepage": "https://github.com/efrenospino/opencode-coder",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/efrenospino/opencode-coder"
+  },
+  "logo": "assets/logo.svg"
+}
