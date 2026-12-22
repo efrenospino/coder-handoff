@@ -2,6 +2,10 @@
 
 Antigravity plugin that delegates code implementation to an external coding harness (`opencode`, `claude`, `codex`, or `custom`) in a visible Rex pane while Antigravity owns planning, diff review, and final verification.
 
+## Why
+
+Keep your Google/Antigravity account strictly inside the official `agy` CLI (for planning, diff review, and final verification) while offloading code edits to separate harnesses running on their own native accounts or free tiers. Zero OAuth bridges, zero credential sharing across harnesses, and no ToS or account-ban risk.
+
 ## Workflow
 
 1. **Plan** — Antigravity investigates read-only, aligns with you, and writes a terse contract brief (no pasted file contents or full issue bodies).
