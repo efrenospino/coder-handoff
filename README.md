@@ -51,6 +51,16 @@ Example `~/.config/coder-handoff/config.json`:
 
 ## Install
 
+### With an Agent
+
+Paste this into Antigravity:
+
+```text
+Install the Antigravity plugin from https://github.com/efrenospino/coder-handoff by running `agy plugin install https://github.com/efrenospino/coder-handoff` (or cloning it and symlinking it into `~/.gemini/config/plugins/coder-handoff`), then verify it is enabled with `agy plugin list`.
+```
+
+### Manual
+
 From GitHub:
 
 ```sh
