@@ -1,15 +1,15 @@
 {
-  "name": "opencode-coder",
-  "description": "Delegate code implementation to OpenCode in a visible Rex pane while Antigravity owns planning, diff review, and final verification.",
+  "name": "coder-handoff",
+  "description": "Delegate code implementation to an external coding harness (OpenCode, Claude Code, Codex, or custom) in a visible Rex pane while Antigravity owns planning, diff review, and final verification.",
   "version": "0.1.0",
   "author": {
     "name": "Efren Ospino",
     "url": "https://github.com/efrenospino"
   },
-  "homepage": "https://github.com/efrenospino/opencode-coder",
+  "homepage": "https://github.com/efrenospino/coder-handoff",
   "repository": {
     "type": "git",
-    "url": "https://github.com/efrenospino/opencode-coder"
+    "url": "https://github.com/efrenospino/coder-handoff"
   },
   "logo": "assets/logo.svg"
 }

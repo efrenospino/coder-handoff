@@ -1,46 +1,75 @@
-# opencode-coder
+# coder-handoff
 
-Antigravity plugin that delegates code implementation to [OpenCode](https://opencode.ai) in a visible Rex pane while Antigravity owns planning, diff review, and final verification.
+Antigravity plugin that delegates code implementation to an external coding harness (`opencode`, `claude`, `codex`, or `custom`) in a visible Rex pane while Antigravity owns planning, diff review, and final verification.
 
 ## Workflow
 
 1. **Plan** — Antigravity investigates read-only, aligns with you, and writes a terse contract brief (no pasted file contents or full issue bodies).
-2. **Dispatch** — `dispatch.sh` opens a visible Rex split pane running `opencode run --auto` (falls back to headless if Rex is unavailable) and returns `OPENCODE_EXIT`, `OPENCODE_BLOCK`, `OPENCODE_SESSION`, `DIFF STAT`, and a 15-line `SUMMARY TAIL` (saving full logs to `/tmp/` only on failure).
+2. **Dispatch** — `dispatch.sh` opens a visible Rex split pane running your chosen harness (falls back to headless if Rex is unavailable) and returns `CODER_HARNESS`, `CODER_EXIT`, `CODER_BLOCK`, `CODER_SESSION`, `DIFF STAT`, and a 15-line `SUMMARY TAIL` (saving full logs to `/tmp/` only on failure).
 3. **Verify** — Antigravity reviews `git diff` and runs the project's final verification command.
-4. **Fix loop** — If checks fail or requirements are missed, Antigravity sends targeted fix briefs to the same OpenCode session (up to 3 rounds).
+4. **Fix loop** — If checks fail or requirements are missed, Antigravity sends targeted fix briefs to the same harness session (up to 3 rounds).
 5. **Wrap up** — Antigravity closes the temporary runner pane and reports the verified diff.
+
+## Supported Harnesses
+
+| Harness | Command | Session resume |
+| --- | --- | --- |
+| `opencode` (default) | `opencode run --auto` | `--session <id>` |
+| `claude` | `claude -p --permission-mode acceptEdits` | `--resume <id>` |
+| `codex` | `codex exec --full-auto` | `codex exec resume <id>` |
+| `custom` | `bash -c "$cmd" _ "$brief_file"` | via `CODER_SESSION` env |
+
+For `custom`, the command also receives `CODER_BRIEF_FILE`, `CODER_SESSION`, and `CODER_MODEL` in its environment.
+
+## Configuration
+
+Precedence (highest to lowest):
+
+1. CLI flags: `--harness`, `--model`, `--cmd`
+2. Environment: `CODER_HARNESS`, `CODER_MODEL`, `CODER_CMD`
+3. Config file: `~/.config/coder-handoff/config.json` (respects `XDG_CONFIG_HOME`)
+4. Default: `opencode`
+
+Example `~/.config/coder-handoff/config.json`:
+
+```json
+{
+  "harness": "claude",
+  "model": "sonnet"
+}
+```
 
 ## Prerequisites
 
-- `opencode` CLI installed and configured
+- At least one harness CLI installed (`opencode`, `claude`, `codex`, or custom command)
 - `jq` installed
-- `rex` installed and running (optional — falls back to headless `opencode run --auto` if unavailable)
+- `rex` installed and running (optional — falls back to headless execution if unavailable)
 
 ## Install
 
 From GitHub:
 
 ```sh
-agy plugin install https://github.com/efrenospino/opencode-coder
+agy plugin install https://github.com/efrenospino/coder-handoff
 ```
 
 Local development symlink:
 
 ```sh
-ln -s /path/to/opencode-coder ~/.gemini/config/plugins/opencode-coder
+ln -s /path/to/coder-handoff ~/.gemini/config/plugins/coder-handoff
 ```
 
 Validate:
 
 ```sh
-agy plugin validate ~/.gemini/config/plugins/opencode-coder --strict
+agy plugin validate ~/.gemini/config/plugins/coder-handoff --strict
 ```
 
 ## Toggle or Override
 
-- Disable globally: `agy plugin disable opencode-coder`
-- Enable globally: `agy plugin enable opencode-coder`
-- Per-turn override: tell Antigravity `"code it in agy"` or `"edit directly"`.
+- Disable globally: `agy plugin disable coder-handoff`
+- Enable globally: `agy plugin enable coder-handoff`
+- Per-turn override: tell Antigravity `"use claude"`, `"use codex"`, `"code it in agy"`, or `"edit directly"`.
 
 ## License
 

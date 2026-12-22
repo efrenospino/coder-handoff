@@ -1,15 +1,18 @@
 ---
-name: opencode-coder
+name: coder-handoff
 description: >-
-  Delegate code implementation to OpenCode in a visible Rex pane while
-  Antigravity owns planning, diff review, and final verification. Use whenever
-  implementation starts for any code change, unless the user explicitly asks
-  to code directly in Antigravity.
+  Delegate code implementation to an external coding harness (OpenCode, Claude
+  Code, Codex, or custom) in a visible Rex pane while Antigravity owns planning,
+  diff review, and final verification. Use whenever implementation starts for
+  any code change, unless the user explicitly asks to code directly in
+  Antigravity.
 ---
 
-# OpenCode Coder Handoff
+# Coder Handoff
 
-Antigravity owns **planning, diff review, and final verification**. OpenCode owns **code edits**.
+Antigravity owns **planning, diff review, and final verification**. The external coding harness owns **code edits**.
+
+Default harness is `opencode`. Pass `--harness <name>` (`opencode`, `claude`, `codex`, or `custom`) when the user requests a specific harness. Config precedence: `--harness` > `CODER_HARNESS` > `~/.config/coder-handoff/config.json` > `opencode`.
 
 If the user explicitly says "code it in agy" or "edit directly", implement directly in Antigravity instead.
 
@@ -17,24 +20,25 @@ If the user explicitly says "code it in agy" or "edit directly", implement direc
 
 1. **Plan in Antigravity**
    - Investigate read-only and resolve design ambiguities with the user first.
-   - Write a terse **contract brief** to `<appDataDir>/brain/<conversation-id>/scratch/opencode-brief.md` (or `/tmp/opencode-brief-<slug>.md`):
+   - Write a terse **contract brief** to `<appDataDir>/brain/<conversation-id>/scratch/coder-brief.md` (or `/tmp/coder-brief-<slug>.md`):
      - Goal and acceptance criteria
      - Target file paths and symbols/interfaces to create or modify
      - Behavioral requirements, edge cases, and constraints
-     - Let OpenCode read repo files itself; do not paste verbatim file contents or full issue bodies
+     - Let the harness read repo files itself; do not paste verbatim file contents or full issue bodies
      - Explicit instructions:
        - "Run `<verify command>` (the project's lint/build/test command) and fix any compile, lint, or test failures before finishing."
        - "Do not commit or push."
    - Done when every edit decision is unambiguous and written to the brief file.
 
-2. **Dispatch to OpenCode**
-   - Invoke [dispatch.sh](./scripts/dispatch.sh) using its resolved absolute path (e.g. `~/.gemini/config/plugins/opencode-coder/skills/opencode-coder/scripts/dispatch.sh`) from the repo root with `BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`:
+2. **Dispatch to Harness**
+   - Invoke [dispatch.sh](./scripts/dispatch.sh) using its resolved absolute path (e.g. `~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh`) from the repo root with `BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`:
      ```sh
-     ~/.gemini/config/plugins/opencode-coder/skills/opencode-coder/scripts/dispatch.sh \
+     ~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh \
        --brief <brief-path> \
        --title "<short-title>"
      ```
-   - Record `OPENCODE_EXIT`, `OPENCODE_BLOCK`, `OPENCODE_SESSION` (and `OPENCODE_LOG` if non-zero) from stdout.
+   - Optional flags: `--harness <opencode|claude|codex|custom>`, `--model <model>`, `--cmd <shell-cmd>` (for `custom`).
+   - Record `CODER_HARNESS`, `CODER_EXIT`, `CODER_BLOCK`, `CODER_SESSION` (and `CODER_LOG` if non-zero) from stdout.
    - Wait for completion notification if backgrounded; do not poll.
    - Done when `dispatch.sh` exits and prints its summary markers (`DIFF STAT` + 15-line `SUMMARY TAIL`).
 
@@ -49,12 +53,13 @@ If the user explicitly says "code it in agy" or "edit directly", implement direc
      - Affected `file:line` references
      - Concrete fix required
      - Explicit instruction: "Run `<verify command>` and fix failures before finishing. Do not commit or push."
-   - Re-run with the same OpenCode session and replace the previous runner pane (`BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`):
+   - Re-run with the same harness session and replace the previous runner pane (`BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`):
      ```sh
-     ~/.gemini/config/plugins/opencode-coder/skills/opencode-coder/scripts/dispatch.sh \
+     ~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh \
        --brief <fix-brief-path> \
-       --session "<OPENCODE_SESSION>" \
-       --close-previous "<OPENCODE_BLOCK>" \
+       --harness "<CODER_HARNESS>" \
+       --session "<CODER_SESSION>" \
+       --close-previous "<CODER_BLOCK>" \
        --title "<short-title> fix <n>"
      ```
    - Repeat step 3 after each round.
@@ -63,6 +68,6 @@ If the user explicitly says "code it in agy" or "edit directly", implement direc
 5. **Wrap up in Antigravity**
    - Once verified green, close the temporary runner pane unless the user asked to keep it (`BypassSandbox: true`):
      ```sh
-     rex block close "<OPENCODE_BLOCK>"
+     rex block close "<CODER_BLOCK>"
      ```
    - Report the verified diff summary, test/verify results, and any remaining manual checks.
