@@ -33,7 +33,16 @@ Default harness is `opencode`. Pass `--harness <name>` (`opencode`, `claude`, `c
    - Done when every edit decision is unambiguous and written to the brief file.
 
 2. **Dispatch to Harness**
-   - **Default — invoke the `coder-runner` subagent** (`invoke_subagent` with `TypeName: "coder-runner"`), passing `brief_path`, `repo_root`, `title`, `verify_cmd`, and any `--harness` / `--model` / `--cmd` flags (plus `keep_pane` if requested). `coder-runner` executes Steps 2–5 in a fresh `~15k` context (protecting main's prompt cache during multi-minute waits and fix rounds) and returns a compact summary (`diff --stat`, verify results, blockers).
+   - **Default — invoke the `coder-runner` subagent** (`invoke_subagent` with `TypeName: "coder-runner"`), passing `brief_path`, `repo_root`, `title`, the full `verify_cmd` (including coverage if required, so verification runs once), and any `--harness` / `--model` / `--cmd` flags (plus `keep_pane` if requested). `coder-runner` executes Steps 2–5 in a fresh `~15k` context (protecting main's prompt cache during multi-minute waits and fix rounds) and returns a compact summary (`diff --stat`, verify results, blockers).
+   - **Wait with conditional cache keep-alive:** right after `invoke_subagent` returns `<runner_cid>`, schedule a one-shot timer and **end the turn immediately with zero other tool calls** (do not run `git diff` or `verify_cmd` before `coder-runner` replies):
+     ```text
+     schedule(
+       DurationSeconds: 180,
+       TimerCondition: "<runner_cid>",
+       Prompt: "Cache keep-alive tick 1/3 for coder-runner <runner_cid>. Re-schedule next 180s TimerCondition timer (stop after 3/3) and end turn with no other tool calls."
+     )
+     ```
+     `TimerCondition` auto-cancels the pending timer when `coder-runner` replies (0 extra turns if it finishes in < 3 min). Stop ticking after 3/3 (~12 min) so a stalled harness never loops or costs more than a cold miss.
    - **Fallback (only when subagent delegation is unavailable):** run Steps 2–5 directly below. Invoke [dispatch.sh](./scripts/dispatch.sh) using its resolved absolute path (e.g. `~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh`) from the repo root with `BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`:
      ```sh
      ~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh \
@@ -47,7 +56,7 @@ Default harness is `opencode`. Pass `--harness <name>` (`opencode`, `claude`, `c
 
 3. **Verify in Antigravity**
    - Review `git status` and `git diff` against every requirement in the brief and the repo's coding standards (only read full files when context outside the diff is needed). Check for unintended edits, missing edge cases, or out-of-scope changes.
-   - Run the project's final verify/lint/build/test command (plus coverage or live UI/host checks when the task requires it).
+   - Run the project's final verify/lint/build/test command (plus coverage or live UI/host checks when the task requires it). When `coder-runner` already passed the full `verify_cmd`, do **not** re-run it unless main makes edits or needs an extra check not included in `verify_cmd`.
    - Done when diff review and verification commands have run and all results are known.
 
 4. **Auto-fix loop (max 3 rounds)**
