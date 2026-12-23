@@ -33,8 +33,8 @@ Default harness is `opencode`. Pass `--harness <name>` (`opencode`, `claude`, `c
    - Done when every edit decision is unambiguous and written to the brief file.
 
 2. **Dispatch to Harness**
-   - **Thin-subagent execution (default when main context is large):** Rather than waiting on `dispatch.sh` directly from a large main conversation (where 1–4 minute waits can evict an `80k+` prompt cache), spawn a fresh write-enabled subagent (e.g. `self` or a dedicated runner subagent with a `~15k` context) passing only: the brief path, repo root, verify command, and any `--harness` / `--model` flags. The thin subagent executes Steps 2–5 (`dispatch.sh`, diff check, verify command, up to 3 auto-fix rounds, `rex block close`), then returns a terse summary (`git diff --stat`, verify results, open issues) to the main agent. If subagent delegation is unavailable or main context is already small, run Steps 2–5 directly.
-   - Invoke [dispatch.sh](./scripts/dispatch.sh) using its resolved absolute path (e.g. `~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh`) from the repo root with `BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`:
+   - **Default — invoke the `coder-runner` subagent** (`invoke_subagent` with `TypeName: "coder-runner"`), passing `brief_path`, `repo_root`, `title`, `verify_cmd`, and any `--harness` / `--model` / `--cmd` flags (plus `keep_pane` if requested). `coder-runner` executes Steps 2–5 in a fresh `~15k` context (protecting main's prompt cache during multi-minute waits and fix rounds) and returns a compact summary (`diff --stat`, verify results, blockers).
+   - **Fallback (only when subagent delegation is unavailable):** run Steps 2–5 directly below. Invoke [dispatch.sh](./scripts/dispatch.sh) using its resolved absolute path (e.g. `~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh`) from the repo root with `BypassSandbox: true`, `WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`:
      ```sh
      ~/.gemini/config/plugins/coder-handoff/skills/coder-handoff/scripts/dispatch.sh \
        --brief <brief-path> \
