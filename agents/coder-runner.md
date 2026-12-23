@@ -1,6 +1,15 @@
 ---
 name: coder-runner
 description: "Thin cache-preserving runner subagent for coder-handoff. Dispatches a contract brief to an external coding harness (OpenCode, Claude Code, Codex, or custom) in a Rex pane, reviews git diff, runs verification, handles up to 3 auto-fix rounds, closes the Rex pane, and returns a compact summary."
+tools:
+  - view_file
+  - write_to_file
+  - replace_file_content
+  - grep_search
+  - find_by_name
+  - list_dir
+  - run_command
+subagent: true
 ---
 
 # Coder Runner
