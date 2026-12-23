@@ -21,7 +21,7 @@ Default harness is `opencode`. Pass `--harness <name>` (`opencode`, `claude`, `c
 ## Steps
 
 1. **Plan in Antigravity**
-   - Investigate read-only and resolve design ambiguities with the user first. Delegate broad exploration to a `research` subagent when possible to keep main context lean before dispatch.
+   - Investigate read-only and resolve design ambiguities with the user first. When planning needs >3 repo files, delegate file discovery and interface summaries to a `research` subagent so main stays lean before dispatch.
    - Write a terse **contract brief** to `<appDataDir>/brain/<conversation-id>/scratch/coder-brief.md` (or `/tmp/coder-brief-<slug>.md`):
      - Goal and acceptance criteria
      - Target file paths and symbols/interfaces to create or modify
